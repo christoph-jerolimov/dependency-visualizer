@@ -48,3 +48,11 @@ npm run dev
 npm test
 npm run build
 ```
+
+## Related tools
+
+This site counts packages. If you care about install or bundle size instead, try:
+
+- [pkg-size.dev](https://pkg-size.dev) – install size of an npm package and its dependencies
+- [Bundlephobia](https://bundlephobia.com/) – cost of adding an npm package to your bundle
+- [npmgraph](https://npmgraph.js.org/) – dependency graph of a published npm package

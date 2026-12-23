@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyze, simulateRemoval } from './analyze';
 import { parsePackageLock } from './packageLock';
 import { classify, parsePackageJson } from './parse';
+import { parseKey, parsePnpmLock } from './pnpmLock';
 import { buildTree } from './tree';
 import { parseYarnLock } from './yarnLock';
 
@@ -146,12 +147,156 @@ describe('yarn.lock', () => {
   });
 });
 
+const PNPM_V9 = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      a:
+        specifier: ^2.0.0
+        version: 2.0.0(peer@1.0.0)
+      c:
+        specifier: ^1.0.0
+        version: 1.0.0
+      local:
+        specifier: workspace:*
+        version: link:packages/local
+    devDependencies:
+      '@scope/d':
+        specifier: ^1.0.0
+        version: 1.0.0
+
+  packages/local:
+    dependencies:
+      leaf:
+        specifier: ^1.0.0
+        version: 1.0.0
+
+packages:
+
+  a@2.0.0:
+    resolution: {integrity: sha512-x}
+    peerDependencies:
+      peer: ^1.0.0
+
+  c@1.0.0:
+    resolution: {integrity: sha512-x}
+
+  '@scope/d@1.0.0':
+    resolution: {integrity: sha512-x}
+
+  leaf@1.0.0:
+    resolution: {integrity: sha512-x}
+
+  peer@1.0.0:
+    resolution: {integrity: sha512-x}
+
+snapshots:
+
+  a@2.0.0(peer@1.0.0):
+    dependencies:
+      leaf: 1.0.0
+      peer: 1.0.0
+
+  c@1.0.0:
+    optionalDependencies:
+      leaf: 1.0.0
+
+  '@scope/d@1.0.0':
+    dependencies:
+      aliased: a@2.0.0(peer@1.0.0)
+
+  leaf@1.0.0: {}
+
+  peer@1.0.0: {}
+`;
+
+const PNPM_V6 = `lockfileVersion: '6.0'
+
+dependencies:
+  a:
+    specifier: ^2.0.0
+    version: 2.0.0(peer@1.0.0)
+
+packages:
+
+  /a@2.0.0(peer@1.0.0):
+    resolution: {integrity: sha512-x}
+    dependencies:
+      '@scope/b': 1.0.0
+      peer: 1.0.0
+    dev: false
+
+  /@scope/b@1.0.0:
+    resolution: {integrity: sha512-x}
+    dev: false
+
+  /peer@1.0.0:
+    resolution: {integrity: sha512-x}
+    dev: false
+`;
+
+const PNPM_V5 = `lockfileVersion: 5.4
+
+specifiers:
+  a: ^2.0.0
+
+dependencies:
+  a: 2.0.0_peer@1.0.0
+
+packages:
+
+  /a/2.0.0_peer@1.0.0:
+    resolution: {integrity: sha512-x}
+    dependencies:
+      '@scope/b': 1.0.0
+      peer: 1.0.0
+    dev: false
+
+  /@scope/b/1.0.0:
+    resolution: {integrity: sha512-x}
+    dev: false
+
+  /peer/1.0.0:
+    resolution: {integrity: sha512-x}
+    dev: false
+`;
+
+describe('pnpm-lock.yaml', () => {
+  it('splits package keys of every lockfile generation', () => {
+    expect(parseKey('@scope/a@1.2.3(react@18.0.0)')).toEqual({ name: '@scope/a', version: '1.2.3' });
+    expect(parseKey('/a@1.2.3')).toEqual({ name: 'a', version: '1.2.3' });
+    expect(parseKey('/@scope/a/1.2.3_react@18.0.0')).toEqual({ name: '@scope/a', version: '1.2.3' });
+  });
+  it('reads v9 importers and snapshots', () => {
+    const a = analyze(parsePnpmLock(PNPM_V9));
+    expect(a.total).toBe(5);
+    expect(a.rootSource).toBe('lockfile');
+    expect(a.roots.map((i) => a.nodes[i].id).sort()).toEqual(['@scope/d@1.0.0', 'a@2.0.0', 'c@1.0.0', 'leaf@1.0.0']);
+    expect(byId(a, '@scope/d@1.0.0').root?.kind).toBe('dev');
+    expect(byId(a, 'leaf@1.0.0').root?.from).toEqual(['packages/local']);
+    expect(byId(a, 'a@2.0.0').deps.map((i) => a.nodes[i].id).sort()).toEqual(['leaf@1.0.0', 'peer@1.0.0']);
+    expect(byId(a, 'a@2.0.0').dependents.length).toBe(1); // through the alias in @scope/d
+    expect(byId(a, 'a@2.0.0').exclusive).toBe(2); // a and its peer
+  });
+  it('reads v6 and v5 single-project lockfiles', () => {
+    for (const text of [PNPM_V6, PNPM_V5]) {
+      const a = analyze(parsePnpmLock(text));
+      expect(a.total).toBe(3);
+      expect(a.roots.map((i) => a.nodes[i].id)).toEqual(['a@2.0.0']);
+      expect(byId(a, 'a@2.0.0').exclusive).toBe(3);
+    }
+  });
+});
+
 describe('classify', () => {
   it('detects file types by content', () => {
     expect(classify({ name: 'x', text: LOCK })).toBe('package-lock');
     expect(classify({ name: 'x', text: '{"name":"a"}' })).toBe('package-json');
     expect(classify({ name: 'x', text: YARN_V1 })).toBe('yarn-lock');
     expect(classify({ name: 'x', text: YARN_BERRY })).toBe('yarn-lock');
+    expect(classify({ name: 'x', text: PNPM_V9 })).toBe('pnpm-lock');
     expect(() => classify({ name: 'x', text: 'hello' })).toThrow();
   });
 });

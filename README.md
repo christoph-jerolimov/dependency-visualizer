@@ -1,6 +1,6 @@
 # Dependency Visualizer
 
-A static website that turns a `package-lock.json` or `yarn.lock` into a picture of your
+A static website that turns a `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` into a picture of your
 dependency tree and answers one question: **which dependency should I remove to get rid of the
 most nested dependencies?**
 
@@ -13,6 +13,7 @@ Drop (or select) a lockfile. Optionally add `package.json` in the same drop or l
 | File | Entry points (your direct dependencies) |
 | --- | --- |
 | `package-lock.json` v2 / v3 | Read from the lockfile, including workspaces. `package.json` not needed. |
+| `pnpm-lock.yaml` (v5, v6, v9) | Read from the lockfile, including workspaces. `package.json` not needed. |
 | `yarn.lock` (Yarn 2+ / Berry) | Read from the lockfile. `package.json` only adds the dependency / devDependency split. |
 | `yarn.lock` v1, `package-lock.json` v1 | **Not in the lockfile.** Without `package.json` they are guessed as "packages nothing else depends on", which misses direct dependencies that something else needs too. Add `package.json` (and workspace `package.json` files in a monorepo) for exact results. |
 
@@ -33,8 +34,9 @@ The charts (sunburst, treemap, flame graph) show every package exactly once, in 
 
 Tick packages in the table to simulate removing several at once.
 
-Note: for `package-lock.json`, peer dependencies count as edges because npm installs them
-automatically. Yarn lockfiles do not record resolved peers, so numbers can differ slightly between the two.
+Note: for `package-lock.json` and `pnpm-lock.yaml`, peer dependencies count as edges because
+npm and pnpm install and record them. Yarn lockfiles do not record resolved peers, so numbers can
+differ slightly between package managers.
 
 ## Development
 

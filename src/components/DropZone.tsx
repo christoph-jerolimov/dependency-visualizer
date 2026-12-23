@@ -29,7 +29,7 @@ export function DropZone({ onFiles, compact, children }: Props) {
         type="file"
         multiple
         hidden
-        accept=".json,.lock,application/json,text/plain"
+        accept=".json,.lock,.yaml,.yml,application/json,text/plain"
         onChange={(e) => {
           if (e.target.files?.length) onFiles([...e.target.files]);
           e.target.value = '';

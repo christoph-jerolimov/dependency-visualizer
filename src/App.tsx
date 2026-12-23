@@ -101,7 +101,7 @@ export function App() {
           <DropZone onFiles={onFiles}>
             <h2>Drop your lockfile here</h2>
             <p className="muted">
-              <code>package-lock.json</code> or <code>yarn.lock</code>, optionally together with <code>package.json</code>
+              <code>package-lock.json</code>, <code>yarn.lock</code> or <code>pnpm-lock.yaml</code>, optionally together with <code>package.json</code>
             </p>
           </DropZone>
           <p className="muted center">

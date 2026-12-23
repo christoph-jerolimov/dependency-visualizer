@@ -48,8 +48,3 @@ npm run dev
 npm test
 npm run build
 ```
-
-## Deployment
-
-`.github/workflows/deploy.yml` builds and deploys to GitHub Pages on every push to `main`.
-Enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.

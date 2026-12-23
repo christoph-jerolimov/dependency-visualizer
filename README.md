@@ -1,5 +1,7 @@
 # Dependency Visualizer
 
+**Live site: https://christoph-jerolimov.github.io/dependency-visualizer/**
+
 A static website that turns a `package-lock.json`, `yarn.lock` or `pnpm-lock.yaml` into a picture of your
 dependency tree and answers one question: **which dependency should I remove to get rid of the
 most nested dependencies?**
